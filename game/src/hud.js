@@ -227,17 +227,18 @@ function buildGoalsForState(state) {
 function drawWorldBubbles(ctx, state) {
   const camX = Math.round(state.camera.x);
   const camY = Math.round(state.camera.y);
+  const zoom = state.camera.zoom || 1;
   const lm = state.world.landmarks;
 
   if (state.tobin.speechTimer > 0 && state.tobin.speech) {
-    const sx = lm.boathouse.x - camX - 6;
-    const sy = lm.boathouse.y + 4 - camY;
+    const sx = (lm.boathouse.x - camX) * zoom - 6;
+    const sy = (lm.boathouse.y - 14 - camY) * zoom;
     drawSpeechBubble(ctx, sx, sy, state.tobin.speech, '#fff6e3', '#352617');
   }
 
   if (state.moss.barkTimer > 0 && state.moss.barkText) {
-    const mx = state.moss.x - camX;
-    const my = state.moss.y - 28 - camY;
+    const mx = (state.moss.x - camX) * zoom;
+    const my = (state.moss.y - 36 - camY) * zoom;
     drawSpeechBubble(ctx, mx, my, state.moss.barkText, '#fef3c7', '#2b1e11');
   }
 }
@@ -474,14 +475,19 @@ function drawItemIcon(ctx, x, y, key, color) {
 function drawTitleScreen(ctx, state) {
   const camX = Math.round(state.camera.x);
   const camY = Math.round(state.camera.y);
+  const zoom = state.camera.zoom || 1;
   const lm = state.world.landmarks;
 
   ctx.save();
-  const topGrad = ctx.createLinearGradient(0, 0, 0, 185);
-  topGrad.addColorStop(0, 'rgba(11, 20, 34, 0.85)');
+  const topGrad = ctx.createLinearGradient(0, 0, 0, 195);
+  topGrad.addColorStop(0, 'rgba(9, 17, 32, 0.90)');
+  topGrad.addColorStop(0.65, 'rgba(11, 20, 34, 0.56)');
   topGrad.addColorStop(1, 'rgba(11, 20, 34, 0)');
   ctx.fillStyle = topGrad;
-  ctx.fillRect(0, 0, VIEW_WIDTH, 185);
+  ctx.fillRect(0, 0, VIEW_WIDTH, 195);
+
+  // Twilight crescent moon & faint coastal stars in upper sky
+  drawCoverCrescentMoon(ctx, 322, 72);
 
   ctx.fillStyle = '#fae7c8';
   ctx.font = 'bold 58px Georgia, serif';
@@ -492,12 +498,12 @@ function drawTitleScreen(ctx, state) {
   ctx.font = 'bold 21px "Trebuchet MS", sans-serif';
   ctx.fillText('Survive 5 nights. Light the pyre at dawn.', VIEW_WIDTH * 0.5, 106);
 
-  // Role captions on world actors & landmarks
-  drawRoleCaption(ctx, lm.boathouse.x - camX, lm.boathouse.y - 4 - camY, 'TOBIN — he keeps the light');
-  drawRoleCaption(ctx, state.mara.x - camX, state.mara.y - 46 - camY, 'MARA VENN — castaway');
-  drawRoleCaption(ctx, state.moss.x - camX, state.moss.y + 34 - camY, 'MOSS — she smells the dark first');
-  drawRoleCaption(ctx, lm.lighthouse.x - camX, lm.lighthouse.y - 168 - camY, 'DARK LIGHTHOUSE');
-  drawRoleCaption(ctx, lm.pyre.x - camX, lm.pyre.y + 46 - camY, 'SIGNAL PYRE SCAFFOLD');
+  // Role captions on world actors & landmarks (positioned cleanly clear of enlarged sprites)
+  drawRoleCaption(ctx, (lm.boathouse.x - camX) * zoom, (lm.boathouse.y - 30 - camY) * zoom, 'TOBIN — he keeps the light');
+  drawRoleCaption(ctx, (state.mara.x - camX) * zoom + 24, (state.mara.y - 54 - camY) * zoom, 'MARA VENN — castaway');
+  drawRoleCaption(ctx, (state.moss.x - camX) * zoom - 6, (state.moss.y + 40 - camY) * zoom, 'MOSS — she smells the dark first');
+  drawRoleCaption(ctx, (lm.lighthouse.x - camX) * zoom - 20, Math.max(152, (lm.lighthouse.y - 160 - camY) * zoom), 'DARK LIGHTHOUSE');
+  drawRoleCaption(ctx, (lm.pyre.x - camX) * zoom, (lm.pyre.y + 52 - camY) * zoom, 'SIGNAL PYRE SCAFFOLD');
 
   drawTitleLegend(ctx);
 
@@ -514,6 +520,35 @@ function drawTitleScreen(ctx, state) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('Press ENTER or Click to Begin', VIEW_WIDTH * 0.5, VIEW_HEIGHT - 39);
+  ctx.restore();
+}
+
+function drawCoverCrescentMoon(ctx, cx, cy) {
+  ctx.save();
+  // Faint twilight stars flanking the moon & title
+  const stars = [[306, 40, 1.5], [372, 34, 1.3], [362, 102, 1.2], [908, 34, 1.5], [944, 58, 1.3], [928, 96, 1.2]];
+  ctx.fillStyle = 'rgba(246, 236, 206, 0.72)';
+  for (const [sx, sy, sr] of stars) {
+    ctx.beginPath();
+    ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Soft lunar halo
+  const halo = ctx.createRadialGradient(cx, cy, 8, cx, cy, 48);
+  halo.addColorStop(0, 'rgba(250, 234, 190, 0.34)');
+  halo.addColorStop(0.55, 'rgba(220, 212, 185, 0.12)');
+  halo.addColorStop(1, 'rgba(220, 212, 185, 0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 48, 0, Math.PI * 2);
+  ctx.fill();
+  // Crisp crescent moon silhouette via arc path
+  ctx.fillStyle = '#faebc2';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 22, 0.35, Math.PI * 1.65, false);
+  ctx.quadraticCurveTo(cx - 4, cy, cx + Math.cos(0.35) * 22, cy + Math.sin(0.35) * 22);
+  ctx.closePath();
+  ctx.fill();
   ctx.restore();
 }
 
@@ -699,12 +734,19 @@ function drawStoryGraph(ctx, x, y, w, h, history, reachedDay) {
 
   ctx.strokeStyle = 'rgba(180, 195, 210, 0.16)';
   ctx.lineWidth = 1;
+  ctx.font = '10.5px "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
   for (let p = 0; p <= 4; p++) {
     const gy = y + padT + (plotH * p) / 4;
     ctx.beginPath();
     ctx.moveTo(x + padL, gy);
     ctx.lineTo(x + padL + plotW, gy);
     ctx.stroke();
+    if (p === 0 || p === 2 || p === 4) {
+      ctx.fillStyle = '#8fa0b0';
+      ctx.fillText(`${100 - p * 25}`, x + padL - 7, gy);
+    }
   }
 
   ctx.fillStyle = '#cbd5df';

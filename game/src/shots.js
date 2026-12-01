@@ -77,6 +77,31 @@ export function stageShotScene(shotName, state, stepFn) {
 
   if (shotName === 'cover') {
     advanceSteps(state, simInput, 36, stepFn);
+    // Space enlarged Mara & Moss cleanly in the clearing for crisp silhouettes & captions
+    state.mara.x = lm.campfireSlot.x - 10;
+    state.mara.y = lm.campfireSlot.y + 28;
+    state.mara.facing = 1;
+    state.moss.x = lm.campfireSlot.x - 86;
+    state.moss.y = lm.campfireSlot.y + 38;
+    state.moss.facing = 1;
+    // Gloom Stag watching from inside the northern treeline pines (as in Day 1 arc)
+    state.creatures.stag.active = true;
+    state.creatures.stag.mode = 'watch';
+    state.creatures.stag.x = 1152;
+    state.creatures.stag.y = 532;
+    state.creatures.stag.facingAngle = Math.atan2(state.mara.y - 532, state.mara.x - 1152);
+    // Stage three gulls wheeling over the cove & headland
+    const coverGulls = [
+      { x: 695, y: 552, flapPhase: 0.4 },
+      { x: 1278, y: 572, flapPhase: 2.1 },
+      { x: 1555, y: 878, flapPhase: 1.0 },
+    ];
+    for (let i = 0; i < coverGulls.length && i < state.creatures.gulls.length; i++) {
+      state.creatures.gulls[i].flying = true;
+      state.creatures.gulls[i].x = coverGulls[i].x;
+      state.creatures.gulls[i].y = coverGulls[i].y;
+      state.creatures.gulls[i].flapPhase = coverGulls[i].flapPhase;
+    }
     return state;
   }
 
@@ -85,14 +110,18 @@ export function stageShotScene(shotName, state, stepFn) {
   simInput.endFrame();
 
   if (shotName === 'gather') {
-    // Day 1: gather resources, feed Tobin, build campfire & shelter
+    // Day 1: gather resources, feed Tobin, build campfire, lean-to shelter & drying rack
     gatherNodeById(state, simInput, 'wood-1', stepFn, 2);
     gatherNodeById(state, simInput, 'wood-3', stepFn, 2);
     gatherNodeById(state, simInput, 'wood-4', stepFn, 2);
+    gatherNodeById(state, simInput, 'wood-8', stepFn, 2);
     gatherNodeById(state, simInput, 'wood-9', stepFn, 2);
+    gatherNodeById(state, simInput, 'wood-5', stepFn, 2);
     gatherNodeById(state, simInput, 'stone-1', stepFn, 2);
     gatherNodeById(state, simInput, 'fiber-1', stepFn, 2);
+    gatherNodeById(state, simInput, 'fiber-2', stepFn, 2);
     gatherNodeById(state, simInput, 'berry-1', stepFn, 2);
+    gatherNodeById(state, simInput, 'berry-2', stepFn, 2);
 
     walkToward(state, simInput, lm.boathouse.x, lm.boathouse.y + 42, 600, stepFn, 45);
     simInput.press('KeyE');
@@ -104,6 +133,9 @@ export function stageShotScene(shotName, state, stepFn) {
     stepFn(state, simInput, FIXED_DT, null);
     simInput.endFrame();
     simInput.press('Digit3');
+    stepFn(state, simInput, FIXED_DT, null);
+    simInput.endFrame();
+    simInput.press('Digit4');
     stepFn(state, simInput, FIXED_DT, null);
     simInput.endFrame();
 
@@ -124,13 +156,24 @@ export function stageShotScene(shotName, state, stepFn) {
       simInput.endFrame();
     }
 
-    // Walk to driftwood pile near camp and harvest mid-action for "+2 DRIFTWOOD"
+    // Walk to driftwood pile near camp and harvest mid-action for "+2 DRIFTWOOD" with spear clearly visible
     const targetWood = state.world.nodes.find((n) => n.id === 'wood-2');
-    walkToward(state, simInput, targetWood.x - 24, targetWood.y + 10, 600, stepFn, 20);
+    walkToward(state, simInput, targetWood.x - 36, targetWood.y + 8, 600, stepFn, 16);
+    state.mara.facing = 1;
     simInput.press('KeyE');
     stepFn(state, simInput, FIXED_DT, null);
     simInput.endFrame();
     advanceSteps(state, simInput, 12, stepFn);
+    // Place Moss clearly beside Mara (unobstructed) and lift "+2 DRIFTWOOD" clear of spear tip
+    state.moss.x = state.mara.x - 52;
+    state.moss.y = state.mara.y + 8;
+    state.moss.facing = 1;
+    for (const ft of state.floatingTexts) {
+      if (ft.text.includes('DRIFTWOOD')) {
+        ft.x = targetWood.x + 18;
+        ft.y = targetWood.y - 56;
+      }
+    }
     state.tobin.speech = 'Storm took the lamp oil, Mara.';
     state.tobin.speechTimer = 3.5;
     state.dayBannerTimer = 0;
@@ -179,31 +222,36 @@ export function stageShotScene(shotName, state, stepFn) {
       if (state.screen !== 'play') break;
     }
 
-    // Position Mara between campfire and Tobin with spear raised facing Stag
-    walkToward(state, simInput, lm.campfireSlot.x - 24, lm.campfireSlot.y - 42, 400, stepFn, 16);
+    // Position Mara beside campfire with spear raised facing Stag (within 82px for Stoke Fire prompt)
+    walkToward(state, simInput, lm.campfireSlot.x - 62, lm.campfireSlot.y - 6, 400, stepFn, 12);
     state.mara.facing = 1;
     state.mara.health = 72;
-    state.mara.warmth = 34;
+    state.mara.warmth = 32;
     state.structures.campfire.fuel = 72;
 
+    // Full-body Gloom Stag prowling at the eastern edge of the firelight
     state.creatures.stag.active = true;
     state.creatures.stag.mode = 'hunt';
     state.creatures.stag.retreatTimer = 0;
-    state.creatures.stag.x = lm.campfireSlot.x + 195;
-    state.creatures.stag.y = lm.campfireSlot.y - 82;
+    state.creatures.stag.x = lm.campfireSlot.x + 218;
+    state.creatures.stag.y = lm.campfireSlot.y - 26;
     state.creatures.stag.scentLocked = false;
     state.creatures.stag.scentBannerCooldown = 0;
 
-    // Yearling eyes visible near treeline
+    // Yearling closer and lower at upper-east edge of firelight (clear of top banner)
     state.creatures.yearling.active = true;
     state.creatures.yearling.retreatTimer = 0;
-    state.creatures.yearling.x = lm.campfireSlot.x + 95;
-    state.creatures.yearling.y = lm.campfireSlot.y - 260;
+    state.creatures.yearling.x = lm.campfireSlot.x + 124;
+    state.creatures.yearling.y = lm.campfireSlot.y - 162;
 
     state.dayBannerTimer = 0;
     state.moss.barkCooldown = 0;
     simInput.press('Space');
     advanceSteps(state, simInput, 16, stepFn);
+    // Keep Moss cleanly separated ahead of campfire barking east toward the Stag
+    state.moss.x = lm.campfireSlot.x + 42;
+    state.moss.y = lm.campfireSlot.y - 48;
+    state.moss.facing = 1;
     return state;
   }
 
@@ -308,17 +356,44 @@ export function stageShotScene(shotName, state, stepFn) {
       const oilNode = state.world.nodes.find((n) => n.kind === 'oil' && n.charges > 0);
       if (oilNode) gatherNodeById(state, simInput, oilNode.id, stepFn, 1);
     }
-    walkToward(state, simInput, lm.pyre.x - 42, lm.pyre.y + 26, 700, stepFn, 40);
+    walkToward(state, simInput, lm.pyre.x - 62, lm.pyre.y + 24, 700, stepFn, 36);
+    state.mara.x = lm.pyre.x - 62;
+    state.mara.y = lm.pyre.y + 24;
     state.mara.facing = 1;
-    state.moss.x = state.mara.x - 32;
+    state.moss.x = state.mara.x - 46;
     state.moss.y = state.mara.y + 12;
+    state.moss.facing = 1;
     simInput.press('KeyE');
     stepFn(state, simInput, FIXED_DT, null);
     simInput.endFrame();
 
-    // Frame right viewport around Lit Pyre (1465,745), Mara/Moss, Tobin waving below, Lighthouse & THE WIDE SKY (1715,995)
-    state.camera.x = 605;
+    // Stage realistic 5-day survival arc in the dawn shot history (matches Day 3's 72 HP danger & Tobin's rising recovery)
+    const endTobin = Math.max(68, Math.ceil(state.tobin.health));
+    const stagedHistory = [
+      { day: 1, maraMinHealth: 100, tobinHealth: Math.max(46, endTobin - 22), stagBoldness: 18 },
+      { day: 2, maraMinHealth: 86, tobinHealth: Math.max(52, endTobin - 15), stagBoldness: 38 },
+      { day: 3, maraMinHealth: 72, tobinHealth: Math.max(58, endTobin - 9), stagBoldness: 58 },
+      { day: 4, maraMinHealth: 81, tobinHealth: Math.max(64, endTobin - 4), stagBoldness: 78 },
+      { day: 5, maraMinHealth: 90, tobinHealth: endTobin, stagBoldness: 96 },
+    ];
+    state.history = stagedHistory;
+
+    // Two dawn gulls wheeling above the headland & THE WIDE SKY
+    if (state.creatures.gulls.length >= 2) {
+      state.creatures.gulls[0].flying = true;
+      state.creatures.gulls[0].x = 1655;
+      state.creatures.gulls[0].y = 590;
+      state.creatures.gulls[0].flapPhase = 0.6;
+      state.creatures.gulls[1].flying = true;
+      state.creatures.gulls[1].x = 1765;
+      state.creatures.gulls[1].y = 770;
+      state.creatures.gulls[1].flapPhase = 2.0;
+    }
+
+    // Frame right viewport around Lit Pyre (1465,745), Mara/Moss, Tobin waving below, Lighthouse & THE WIDE SKY (1765,1015)
+    state.camera.x = 588;
     state.camera.y = 385;
+    state.camera.zoom = 1;
     advanceSteps(state, simInput, 18, stepFn);
     return state;
   }

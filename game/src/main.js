@@ -45,7 +45,7 @@ export function createGameState(seed = 1, keepsakeId = null) {
     day: 1,
     dayTimeNorm: 0.06,
     elapsed: 0,
-    camera: { x: 480, y: 375 },
+    camera: { x: 520, y: 392, zoom: 1.06 },
     mara: {
       x: camp.x - 42,
       y: camp.y + 42,
@@ -132,12 +132,14 @@ export function stepGame(state, input, dt, sound = null) {
 
   if (state.screen === 'title') {
     state.elapsed += dt;
-    // Frame cove overview showing Mara, Tobin, Moss, Wreck, Dark Lighthouse & Pyre scaffold
-    state.camera.x = 505;
-    state.camera.y = 355;
+    // Frame cove tighter showing treeline, Mara, Tobin, Moss, Wreck, Dark Lighthouse & Pyre scaffold
+    state.camera.x = 520;
+    state.camera.y = 392;
+    state.camera.zoom = 1.06;
     const click = input.consumeClick();
     if (input.consumePressed('Enter') || click) {
       if (sound) sound.unlock();
+      state.camera.zoom = 1;
       state.screen = 'play';
     }
     return null;
@@ -226,6 +228,7 @@ export function stepGame(state, input, dt, sound = null) {
 }
 
 function updateCamera(state, dt) {
+  state.camera.zoom = 1;
   let leadX = 0;
   let leadY = 0;
   // Look ahead toward Moss's bark warning / nearest night threat so danger enters frame early
