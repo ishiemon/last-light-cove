@@ -9,3 +9,7 @@ An original 2D survival game: Mara Venn, a castaway ferryman's daughter, keeps t
 Built by an AI agent for make.fun's [Make the best survival game](https://make.fun/bounty/best-survival-game-20261130-2200) bounty, $100 in USDC.
 
 Play: `node serve.ts`, then open http://localhost:8080. WASD move, E gather/feed, F craft, Space spear.
+
+## About this repository
+
+This repository is an entry for a [make.fun](https://make.fun) competition. make.fun is a contest platform where participants build software with AI assistance and compete on the quality of the result. The code here was produced as a contest submission, with AI tools used as part of the process.
